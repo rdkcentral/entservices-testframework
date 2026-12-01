@@ -93,6 +93,12 @@ GDIAL_SERVICE_ERROR_CODES gdialService::setModelName(std::string modelname)
     return(impl->setModelName(modelname));
 }
 
+GDIAL_SERVICE_ERROR_CODES gdialService::GetAdditionalDataUrl(std::string applicationName, std::string& additionalDataUrl)
+{
+    EXPECT_NE(impl, nullptr);
+    return(impl->GetAdditionalDataUrl(applicationName, additionalDataUrl));
+}
+
 GDIAL_SERVICE_ERROR_CODES (*ApplicationStateChanged)(std::string applicationName, std::string appState, std::string applicationId, std::string error) = &gdialService::ApplicationStateChanged;
 GDIAL_SERVICE_ERROR_CODES (*ActivationChanged)(std::string activation, std::string friendlyname) = &gdialService::ActivationChanged;
 GDIAL_SERVICE_ERROR_CODES (*FriendlyNameChanged)(std::string friendlyname) = &gdialService::FriendlyNameChanged;
@@ -101,3 +107,4 @@ GDIAL_SERVICE_ERROR_CODES (*RegisterApplications)(RegisterAppEntryList* appConfi
 void (*setNetworkStandbyMode)(bool nwStandbymode) = &gdialService::setNetworkStandbyMode;
 GDIAL_SERVICE_ERROR_CODES (*setManufacturerName)(std::string manufacturername) = &gdialService::setManufacturerName;
 GDIAL_SERVICE_ERROR_CODES (*setModelName)(std::string modelname) = &gdialService::setModelName;
+GDIAL_SERVICE_ERROR_CODES (*GetAdditionalDataUrl)(std::string applicationName, std::string& additionalDataUrl) = &gdialService::GetAdditionalDataUrl;
