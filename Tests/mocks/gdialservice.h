@@ -89,6 +89,7 @@ public:
     virtual void setNetworkStandbyMode(bool nwStandbymode) = 0;
     virtual GDIAL_SERVICE_ERROR_CODES setManufacturerName(std::string manufacturer) = 0;
     virtual GDIAL_SERVICE_ERROR_CODES setModelName(std::string model) = 0;
+    virtual GDIAL_SERVICE_ERROR_CODES GetAdditionalDataUrl(std::string applicationName, std::string& additionalDataUrl) = 0;
 };
 
 class gdialService {
@@ -110,6 +111,7 @@ public:
     static void setNetworkStandbyMode(bool nwStandbymode);
     static GDIAL_SERVICE_ERROR_CODES setManufacturerName(std::string manufacturer);
     static GDIAL_SERVICE_ERROR_CODES setModelName(std::string model);
+    static GDIAL_SERVICE_ERROR_CODES GetAdditionalDataUrl(std::string applicationName, std::string& additionalDataUrl);
 };
 
 extern GDIAL_SERVICE_ERROR_CODES (*ApplicationStateChanged)(std::string applicationName, std::string appState, std::string applicationId, std::string error);
@@ -120,3 +122,4 @@ extern GDIAL_SERVICE_ERROR_CODES (*RegisterApplications)(RegisterAppEntryList* a
 extern void (*setNetworkStandbyMode)(bool nwStandbymode);
 extern GDIAL_SERVICE_ERROR_CODES (*setManufacturerName)(std::string manufacturer);
 extern GDIAL_SERVICE_ERROR_CODES (*setModelName)(std::string model);
+extern GDIAL_SERVICE_ERROR_CODES (*GetAdditionalDataUrl)(std::string applicationName, std::string& additionalDataUrl);
