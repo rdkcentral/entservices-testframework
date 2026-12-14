@@ -33,4 +33,5 @@ public:
     MOCK_METHOD(void, setNetworkStandbyMode, (bool nwStandbymode), (override));
     MOCK_METHOD(GDIAL_SERVICE_ERROR_CODES, setManufacturerName, (std::string manufacturername), (override));
     MOCK_METHOD(GDIAL_SERVICE_ERROR_CODES, setModelName, (std::string modelname), (override));
+    MOCK_METHOD(GDIAL_SERVICE_ERROR_CODES, GetAdditionalDataUrl, (std::string applicationName, std::string& additionalDataUrl), (override));
 };
