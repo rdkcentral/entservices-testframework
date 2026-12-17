@@ -1,0 +1,140 @@
+name: 'L2 Build Thunder'
+description: 'Checkout and build Thunder, ThunderTools, and entservices-apis'
+
+inputs:
+  thunder_commit_sha:
+    description: 'Thunder commit SHA to checkout'
+    required: true
+  thunder_tools_commit_sha:
+    description: 'ThunderTools commit SHA to checkout'
+    required: true
+  interfaces_ref:
+    description: 'entservices-apis reference to checkout'
+    required: false
+    default: 'develop'
+  build_opentelemetry:
+    description: 'Whether to build opentelemetry-cpp'
+    required: false
+    default: 'false'
+  build_type:
+    description: 'CMAKE_BUILD_TYPE'
+    required: false
+    default: 'Debug'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout Thunder
+      uses: actions/checkout@v3
+      with:
+        repository: rdkcentral/Thunder
+        path: Thunder
+        ref: ${{ inputs.thunder_commit_sha }}
+
+    - name: Checkout ThunderTools
+      uses: actions/checkout@v3
+      with:
+        repository: rdkcentral/ThunderTools
+        path: ThunderTools
+        ref: ${{ inputs.thunder_tools_commit_sha }}
+
+    - name: Build ThunderTools
+      shell: bash
+      run: >
+        cmake
+        -S "$GITHUB_WORKSPACE/ThunderTools"
+        -B build/ThunderTools
+        -DEXCEPTIONS_ENABLE=ON
+        -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+        -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        -DGENERIC_CMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        &&
+        cmake --build build/ThunderTools -j8
+        &&
+        cmake --install build/ThunderTools
+
+    - name: Apply patches Thunder
+      shell: bash
+      run: |
+        cd $GITHUB_WORKSPACE/Thunder
+        patch -p1 < $GITHUB_WORKSPACE/entservices-testframework/patches/Increase_Timout_For_L2Tests_Plugin_R4_4-RDK.patch
+        cd -
+
+    - name: Build opentelemetry-cpp
+      if: ${{ inputs.build_opentelemetry == 'true' }}
+      shell: bash
+      run: |
+        git clone --branch v1.23.0 --depth 1 https://github.com/open-telemetry/opentelemetry-cpp.git
+        cmake -G Ninja -S opentelemetry-cpp -B build/opentelemetry-cpp \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
+          -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DBUILD_SHARED_LIBS=ON \
+          -DBUILD_TESTING=OFF \
+          -DWITH_BENCHMARK=OFF \
+          -DWITH_EXAMPLES=OFF \
+          -DWITH_OTLP_HTTP=ON \
+          -DWITH_OTLP_GRPC=OFF \
+          -DWITH_ABSEIL=OFF
+        cmake --build build/opentelemetry-cpp -j8
+        cmake --install build/opentelemetry-cpp
+
+    - name: Create Thunder CURL include
+      shell: bash
+      run: echo 'find_package(CURL REQUIRED)' > "$GITHUB_WORKSPACE/thunder_find_curl.cmake"
+
+    - name: Build Thunder
+      shell: bash
+      run: >
+        cmake
+        -S "$GITHUB_WORKSPACE/Thunder"
+        -B build/Thunder
+        -DMESSAGING=ON
+        ${{ inputs.build_opentelemetry == 'true' && '-DWPEFRAMEWORK_OPENTELEMETRY=ON -DW3C_TRACE_CONTEXT_ENABLED=ON' || '' }}
+        -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/thunder_find_curl.cmake"
+        -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install/usr"
+        -DHIDE_NON_EXTERNAL_SYMBOLS=OFF
+        -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+        -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        -DCMAKE_BUILD_TYPE=RelWithDebInfo
+        -DBINDING=127.0.0.1
+        -DPORT=9998
+        -DEXCEPTIONS_ENABLE=ON
+        -DCONFIG_PATH="$GITHUB_WORKSPACE/install/etc/WPEFramework/plugins"
+        &&
+        cmake --build build/Thunder -j8
+        &&
+        cmake --install build/Thunder
+
+    - name: Checkout entservices-apis
+      uses: actions/checkout@v3
+      with:
+        repository: rdkcentral/entservices-apis
+        path: entservices-apis
+        ref: ${{ inputs.interfaces_ref }}
+
+    - name: Remove DTV.json
+      shell: bash
+      run: rm -rf $GITHUB_WORKSPACE/entservices-apis/jsonrpc/DTV.json
+
+    - name: Apply patches entservices-apis
+      shell: bash
+      run: |
+        cd $GITHUB_WORKSPACE/entservices-apis
+        patch -p1 < $GITHUB_WORKSPACE/entservices-testframework/patches/RDKEMW-1007.patch
+        patch -p1 < $GITHUB_WORKSPACE/entservices-testframework/patches/add-l2tests-interface.patch
+        cd -
+
+    - name: Build entservices-apis
+      shell: bash
+      run: >
+        cmake
+        -S "$GITHUB_WORKSPACE/entservices-apis"
+        -B build/entservices-apis
+        -DEXCEPTIONS_ENABLE=ON
+        -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+        -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        &&
+        cmake --build build/entservices-apis -j8
+        &&
+        cmake --install build/entservices-apis
