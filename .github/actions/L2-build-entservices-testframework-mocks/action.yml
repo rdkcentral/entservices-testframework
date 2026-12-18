@@ -5,6 +5,7 @@ runs:
   using: 'composite'
   steps:
     - name: Build mocks
+      shell: bash
       run: >
         cmake
         -S "$GITHUB_WORKSPACE/entservices-testframework/Tests/mocks"
