@@ -1,0 +1,45 @@
+name: 'Build entservices helpers'
+description: 'Build entservices-helpers'
+
+inputs:
+  build_type:
+    description: 'CMAKE_BUILD_TYPE'
+    required: false
+    default: 'Debug'
+  enable_opentelemetry:
+    description: 'Whether to enable OpenTelemetry in helpers'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout entservices-helpers
+      uses: actions/checkout@v3
+      with:
+        repository: rdkcentral/entservices-helpers
+        path: entservices-helpers
+        ref: develop
+
+    - name: Build entservices-helpers
+      shell: bash
+      run: >
+        cmake -G Ninja
+        -S "$GITHUB_WORKSPACE/entservices-helpers"
+        -B build/entservices-helpers
+        -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+        -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        -DUSE_THUNDER_R4=ON
+        -DHIDE_NON_EXTERNAL_SYMBOLS=OFF
+        -DPLUGIN_HELPERS=ON
+        ${{ inputs.enable_opentelemetry == 'true' && '-DENABLE_OPENTELEMETRY=ON' || '' }}
+        "-DCMAKE_CXX_FLAGS=
+        -I$GITHUB_WORKSPACE/entservices-testframework/Tests/headers
+        -I$GITHUB_WORKSPACE/entservices-testframework/Tests/headers/rdk/iarmbus
+        -I$GITHUB_WORKSPACE/entservices-testframework/Tests/mocks
+        -include $GITHUB_WORKSPACE/entservices-testframework/Tests/mocks/tr181api.h
+        -include $GITHUB_WORKSPACE/entservices-testframework/Tests/mocks/Iarm.h"
+        &&
+        cmake --build build/entservices-helpers
+        &&
+        cmake --install build/entservices-helpers

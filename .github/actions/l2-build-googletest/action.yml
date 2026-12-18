@@ -1,0 +1,30 @@
+name: 'Build googletest Framework'
+description: 'Build googletest'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout googletest
+      uses: actions/checkout@v3
+      with:
+        repository: google/googletest
+        path: googletest
+        ref: v1.15.0
+
+    - name: Build googletest
+      shell: bash
+      run: >
+        cmake -G Ninja
+        -S "$GITHUB_WORKSPACE/googletest"
+        -B build/googletest
+        -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+        -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        -DGENERIC_CMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+        -DBUILD_TYPE=Debug
+        -DBUILD_GMOCK=ON
+        -DBUILD_SHARED_LIBS=OFF
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+        &&
+        cmake --build build/googletest -j8
+        &&
+        cmake --install build/googletest
